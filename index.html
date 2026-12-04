@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Code Quest – Misi Menyelamatkan Kota Digital</title>
+<style>
+:root{color-scheme:dark;--ink:#eafcff;--dim:#8fb4c4;--panel:rgba(8,16,36,.88);--line:#2ee6d6;--bad:#ff4d6d;--good:#3dff9a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:#050b1c;overflow:hidden;font-family:"Trebuchet MS","Segoe UI",sans-serif;color:var(--ink);touch-action:none}
+canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
+#hud{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);display:flex;justify-content:space-between;gap:8px;padding:10px 14px;font-weight:700;font-size:15px;pointer-events:none;text-shadow:0 2px 6px #000}
+#hud span{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 12px}
+#panel{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));width:min(680px,calc(100% - 20px));max-height:56vh;overflow:auto;background:var(--panel);border:2px solid var(--zc,var(--line));border-radius:14px;padding:14px 16px;display:none;touch-action:pan-y}
+#panel .g{color:var(--dim);font-size:13px;margin:0 0 4px}
+#panel h2{font-size:18px;line-height:1.35;margin:0 0 10px}
+.opt{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:rgba(255,255,255,.05);color:var(--ink);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:9px 11px;margin:6px 0;font:inherit;font-size:15px;cursor:pointer}
+.opt b{background:var(--zc,var(--line));color:#04101c;border-radius:6px;min-width:26px;text-align:center;padding:1px 0}
+.opt:hover:not(:disabled){background:rgba(255,255,255,.13)}
+.opt:focus-visible,.btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.opt:disabled{opacity:.35;cursor:not-allowed;text-decoration:line-through}
+.opt.ok{background:rgba(61,255,154,.25);border-color:var(--good)}
+#fb{min-height:20px;margin:8px 2px 0;font-weight:700;font-size:15px}
+#fb.good{color:var(--good)}#fb.bad{color:#ff9aa9}
+#toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);width:min(560px,calc(100% - 28px));background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;text-align:center;display:none;pointer-events:none}
+.ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:24px;background:rgba(3,8,22,.82);z-index:5}
+.ov.show{display:flex}
+.ov h1{font-size:clamp(30px,7vw,56px);margin:0 0 6px;letter-spacing:.5px;color:#7dfff0;text-shadow:0 0 24px #17c6b8}
+.ov p{max-width:520px;line-height:1.55;color:#cfe8f0;margin:8px 0}
+.btn{margin-top:16px;background:#2ee6d6;color:#03121c;border:0;border-radius:12px;padding:13px 30px;font:inherit;font-weight:800;font-size:18px;cursor:pointer}
+.btn:hover{background:#7dfff0}
+#joy{position:fixed;left:calc(18px + env(safe-area-inset-left,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.3);display:none;z-index:3}
+#knob{position:absolute;left:35px;top:35px;width:40px;height:40px;border-radius:50%;background:rgba(46,230,214,.8)}
+@media (pointer:coarse){#joy{display:block}#panel{bottom:calc(140px + env(safe-area-inset-bottom,0px));max-height:44vh}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="hud"><span id="hz">Gerbang 1/5</span><span id="he">⚡⚡⚡</span><span id="hs">Skor 0</span></div>
+<div id="toast"></div>
+<div id="panel" aria-live="polite"><p class="g" id="pg"></p><h2 id="pq"></h2><div id="po"></div><div id="fb"></div></div>
+<div id="joy"><div id="knob"></div></div>
+
+<div class="ov show" id="title">
+<h1>SAVE THE CITY</h1>
+<p><b>Misi Menyelamatkan Kota Neondustri</b></p>
+<p>Hanya robot yang menguasai dasar coding yang bisa memperbaiki kota yang kacau ini. Jadilah Bit, sang robot pahlawan.</p>
+
+<button class="btn" id="start">Play</button>
+</div>
+<div class="ov" id="intro"><div style="background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:26px 24px;max-width:520px;width:100%"><p id="ic" style="color:var(--dim);font-size:13px;margin:0"></p><p id="it" style="font-size:20px;line-height:1.5;margin:12px 0 4px"></p><button class="btn" id="inext">Selanjutnya</button><div style="display:flex;gap:12px;justify-content:center"><button class="btn" id="iyes" style="display:none">Siap</button><button class="btn" id="ino" style="display:none;background:#8fb4c4">Tidak</button></div></div></div>
+<div class="ov" id="pause"><h1>Dijeda</h1><p>Tekan Esc untuk lanjut, atau ulangi misi dari awal.</p><div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center"><button class="btn" id="presume">Lanjut</button><button class="btn" id="prestart" style="background:#ff6b86">Restart</button></div></div>
+<div class="ov" id="down"><h1 style="color:#ff6b86;text-shadow:0 0 24px #c0213f">Sistem Down</h1><p>Energi Bit habis. Misi diulang dari awal: skor direset dan semua gerbang tertutup kembali.</p><button class="btn" id="retry">Ulangi dari Awal</button></div>
+<div class="ov" id="end"><h1>Kota Pulih!</h1><p>Kota Neondustri pulih! Terima kasih, Bit. Kamu adalah Pahlawan Coding!</p><p id="res" style="font-size:20px;font-weight:700"></p><div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center"><button class="btn" id="again">Main Lagi</button><button class="btn" id="menu" style="background:#8fb4c4">Menu Utama</button></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const Q=[
+{z:"Zona 1 – Lembah Kode",c:0x2ecc71,g:"Guardian: Selamat datang, Bit! Jawab dulu:",q:"Apa yang dimaksud dengan coding?",o:["Kegiatan menggambar di komputer","Proses memberikan perintah kepada komputer menggunakan bahasa pemrograman","Kegiatan memperbaiki perangkat keras","Proses menghapus data komputer"],a:1,ok:"Tepat! Coding itu memberi perintah ke komputer. Gerbang terbuka!",h:"Coding berhubungan dengan “memerintah” komputer."},
+{z:"Zona 2 – Gudang Data",c:0x3aa0ff,g:"Guardian: Banyak data berserakan.",q:"Apa fungsi variabel dalam pemrograman?",o:["Menyimpan data atau nilai","Mematikan komputer","Menghapus program","Menghubungkan komputer ke internet"],a:0,ok:"Variabel ibarat kotak penyimpan data!",h:"Bayangkan variabel seperti kotak berlabel."},
+{z:"Zona 3 – Kota Web",c:0xff8a2b,g:"Guardian: Layar-layar website mati.",q:"Bahasa pemrograman yang sering digunakan untuk membuat website adalah ...",o:["HTML","JPG","MP3","PDF"],a:0,ok:"HTML adalah kerangka halaman web!",h:"Pilih yang berupa bahasa pemrograman, bukan format file."},
+{z:"Zona 4 – Terminal Python",c:0xffd23a,g:"Guardian: Layar terminal kosong.",q:"Apa fungsi dari perintah print() dalam Python?",o:["Menghapus data","Menampilkan teks atau hasil ke layar","Mematikan program","Membuka internet"],a:1,ok:"Betul! print() menampilkan hasil ke layar.",h:"Kata “print” artinya mencetak atau menampilkan."},
+{z:"Zona 5 – Inti AI",c:0xb56bff,g:"AI Core: Ini ujian terakhir, Bit.",q:"Apa yang dimaksud dengan Artificial Intelligence (AI)?",o:["Teknologi yang membuat komputer dapat melakukan tugas yang membutuhkan kecerdasan manusia","Alat untuk mempercepat koneksi internet","Program untuk menghapus virus","Perangkat untuk menyimpan file"],a:0,ok:"AI membuat mesin “berpikir” seperti manusia!",h:"AI berkaitan dengan kecerdasan, bukan internet atau penyimpanan."}
+];
+const $=id=>document.getElementById(id);
+const S={gen:0,mode:"title",q:0,score:0,energy:3,wrong:false,lock:false,dead:[false,false,false,false],shake:0,t:0};
+const ZL=60;
+// ---------- audio
+let AC=null;
+function beep(f,d,type,delay){if(!AC)return;try{const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+(delay||0);o.type=type||"sine";o.frequency.value=f;g.gain.setValueAtTime(.15,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}}
+const sfx={click:()=>beep(520,.08,"square"),ok:()=>{[523,659,784,1046].forEach((f,i)=>beep(f,.18,"triangle",i*.09))},bad:()=>{beep(180,.25,"sawtooth");beep(120,.3,"sawtooth",.12)},down:()=>[300,220,150].forEach((f,i)=>beep(f,.3,"sawtooth",i*.18))};
+// ---------- three
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+document.body.prepend(renderer.domElement);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x0a1a2e);scene.fog=new THREE.Fog(0x0a1a2e,25,110);
+const cam=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,300);
+scene.add(new THREE.HemisphereLight(0xbfe9ff,0x223355,.9));
+const sun=new THREE.DirectionalLight(0xffffff,.8);sun.position.set(10,25,10);scene.add(sun);
+const mat=(c,e)=>new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:e,flatShading:true,roughness:.7});
+const pillars=[],gates=[],guards=[];
+const decoGeo=[new THREE.ConeGeometry(1.5,5,5),new THREE.BoxGeometry(2,7,2),new THREE.BoxGeometry(4,3,.4),new THREE.TorusGeometry(1.8,.5,6,8),new THREE.OctahedronGeometry(2)];
+function label(ch){const c=document.createElement("canvas");c.width=c.height=128;const x=c.getContext("2d");x.fillStyle="#04101c";x.beginPath();x.arc(64,64,58,0,7);x.fill();x.fillStyle="#fff";x.font="bold 84px Trebuchet MS,sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillText(ch,64,70);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),fog:false}));s.scale.set(2,2,1);return s}
+Q.forEach((z,i)=>{
+ const zc=-ZL*i;
+ const floor=new THREE.Mesh(new THREE.BoxGeometry(36,.5,ZL),mat(z.c,.12));
+ floor.position.set(0,-.25,zc-12);scene.add(floor);
+ const grid=new THREE.GridHelper(36,18,0xffffff,0xffffff);grid.position.set(0,.02,zc-12);grid.scale.z=ZL/36;grid.material.transparent=true;grid.material.opacity=0.18;scene.add(grid);
+ for(let k=0;k<10;k++){const m=new THREE.Mesh(decoGeo[i],mat(z.c,.35));const side=k%2?1:-1;m.position.set(side*(19+Math.random()*7),2+Math.random()*3,zc+10-k*5.5);m.rotation.set(Math.random()*3,Math.random()*3,0);m.userData.sp=.3+Math.random()*.6;scene.add(m);guards.push(m)}
+ const ps=[];
+ for(let k=0;k<4;k++){
+  const p=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.3,3,6),mat(z.c,.55));
+  p.position.set(-9+k*6,1.5,zc-14);p.userData.idx=k;
+  const l=label("ABCD"[k]);l.position.y=2.6;p.add(l);scene.add(p);ps.push(p);
+ }
+ pillars.push(ps);
+ const g=new THREE.Group();g.position.set(0,0,zc-24);
+ const dm=mat(z.c,.4),d1=new THREE.Mesh(new THREE.BoxGeometry(14,8,1),dm),d2=d1.clone();
+ d1.position.set(-7,4,0);d2.position.set(7,4,0);g.add(d1,d2);
+ const top=new THREE.Mesh(new THREE.BoxGeometry(36,3,1.4),mat(0x223355,.1));top.position.set(0,9.5,0);g.add(top);
+ [-17,17].forEach(x=>{const w=new THREE.Mesh(new THREE.BoxGeometry(2,12,1.4),mat(0x223355,.1));w.position.set(x,6,0);g.add(w)});
+ const gd=new THREE.Mesh(new THREE.IcosahedronGeometry(1.1,0),mat(z.c,.9));gd.position.set(0,6,3);g.add(gd);
+ g.userData={d1,d2,gd,open:0};scene.add(g);gates.push(g);
+});
+// partikel melayang
+const pg=new THREE.BufferGeometry(),pa=[];for(let i=0;i<420;i++)pa.push((Math.random()-.5)*50,Math.random()*18,20-Math.random()*340);
+pg.setAttribute("position",new THREE.Float32BufferAttribute(pa,3));
+const stars=new THREE.Points(pg,new THREE.PointsMaterial({color:0x9ffcff,size:.35,fog:false}));scene.add(stars);
+// Bit
+const bit=new THREE.Group();
+const bm=mat(0x9fe8ff,.25),body=new THREE.Mesh(new THREE.BoxGeometry(1.3,1.2,1.1),bm);body.position.y=1.2;
+const head=new THREE.Mesh(new THREE.BoxGeometry(1,.8,.9),mat(0xe8f8ff,.2));head.position.y=2.3;
+const eyeM=mat(0x00ffe0,1.5),e1=new THREE.Mesh(new THREE.BoxGeometry(.22,.22,.1),eyeM),e2=e1.clone();
+e1.position.set(-.25,2.35,.46);e2.position.set(.25,2.35,.46);
+const ant=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,.6),bm);ant.position.y=3;
+const bulb=new THREE.Mesh(new THREE.SphereGeometry(.14,8,6),mat(0xff4d6d,1.2));bulb.position.y=3.35;
+const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,1.4,8),mat(0x334466,.1));wheel.rotation.z=Math.PI/2;wheel.position.y=.5;
+bit.add(body,head,e1,e2,ant,bulb,wheel);bit.position.set(0,0,12);scene.add(bit);
+// confetti
+const conf=[],cg=new THREE.PlaneGeometry(.35,.35);
+for(let i=0;i<90;i++){const m=new THREE.Mesh(cg,new THREE.MeshBasicMaterial({color:new THREE.Color().setHSL(Math.random(),1,.6),side:2}));m.visible=false;m.userData.v=new THREE.Vector3();scene.add(m);conf.push(m)}
+function burst(p,n){let c=0;conf.forEach(m=>{if(c<n&&!m.visible){m.visible=true;m.position.copy(p);m.userData.v.set((Math.random()-.5)*14,6+Math.random()*9,(Math.random()-.5)*14);m.userData.life=1.8;c++}})}
+// ---------- UI + logika
+const hz=$("hz"),he=$("he"),hs=$("hs"),panel=$("panel"),fb=$("fb");
+function hud(){hz.textContent="Gerbang "+Math.min(S.q+1,5)+"/5";he.textContent="⚡".repeat(S.energy)+"▫️".repeat(3-S.energy);hs.textContent="Skor "+S.score}
+function toast(t,ms){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",ms||3000)}
+function setPillar(i,k,mode){const p=pillars[i][k],m=p.material;const c=mode==="ok"?0x3dff9a:mode==="bad"?0xff3355:mode==="dead"?0x333a44:Q[i].c;m.color.setHex(c);m.emissive.setHex(c);m.emissiveIntensity=mode==="dead"?.05:.55;p.scale.y=mode==="dead"?.5:1;p.position.y=mode==="dead"?.75:1.5}
+function resetPillars(i){S.dead=[false,false,false,false];for(let k=0;k<4;k++)setPillar(i,k)}
+function showPanel(){const z=Q[S.q];panel.style.setProperty("--zc","#"+z.c.toString(16).padStart(6,"0"));$("pg").textContent=z.z+" · "+z.g;$("pq").textContent=S.q+1+". "+z.q;
+ const po=$("po");po.innerHTML="";z.o.forEach((t,k)=>{const b=document.createElement("button");b.className="opt";b.dataset.k=k;b.innerHTML="<b>"+"ABCD"[k]+"</b><span style=\"flex:1\"></span><i style=\"color:var(--dim);font-size:12px;white-space:nowrap\">tombol "+(k+1)+"</i>";b.children[1].textContent=t;b.disabled=S.dead[k];b.onclick=()=>answer(k);po.appendChild(b)});
+ fb.textContent="Petunjuk: tekan tombol 1 = A, 2 = B, 3 = C, 4 = D (atau klik pilar / pilihan jawaban).";fb.className="";fb.style.color="var(--dim)";panel.style.display="block"}
+function hidePanel(){panel.style.display="none"}
+function answer(k){
+ if(S.mode!=="play"||S.lock||S.dead[k]||panel.style.display!=="block")return;
+ const z=Q[S.q],btns=$("po").children;sfx.click();
+ if(k===z.a){
+  S.lock=true;const gain=20+(S.wrong?0:5);S.score+=gain;hud();
+  setPillar(S.q,k,"ok");btns[k].classList.add("ok");fb.style.color="";fb.className="good";fb.textContent=z.ok+" (+"+gain+")";
+  sfx.ok();burst(pillars[S.q][k].position.clone().setY(3),60);gates[S.q].userData.open=1;
+  const gen=S.gen;
+  setTimeout(()=>{if(gen!==S.gen)return;S.q++;S.wrong=false;S.lock=false;S.dead=[false,false,false,false];hidePanel();hud();
+   if(S.q>=5){finale()}else{toast("Gerbang terbuka! Lanjut ke "+Q[S.q].z,2600)}},1700);
+ }else{
+  S.dead[k]=true;S.wrong=true;S.energy--;hud();S.shake=.6;sfx.bad();
+  const g2=S.gen,qq=S.q;setPillar(qq,k,"bad");setTimeout(()=>{if(g2===S.gen)setPillar(qq,k,"dead")},500);
+  btns[k].disabled=true;fb.style.color="";fb.className="bad";fb.textContent="Salah! Petunjuk: "+z.h;
+  if(S.energy<=0){S.mode="down";S.lock=true;sfx.down();setTimeout(()=>$("down").classList.add("show"),700)}
+ }
+}
+$("retry").onclick=()=>{$("down").classList.remove("show");reset()};
+function finale(){
+ S.mode="end";let n=0;const iv=setInterval(()=>{burst(new THREE.Vector3(bit.position.x+(Math.random()-.5)*20,8+Math.random()*6,bit.position.z-8+Math.random()*6),50);sfx.ok();if(++n>6)clearInterval(iv)},450);
+ setTimeout(()=>{const s=S.score,r=s>=100?"🏆 Master Coder":s>=60?"🥈 Programmer Handal":"🥉 Calon Programmer";$("res").innerHTML="Skor: "+s+" / 125<br>Sisa energi: "+"⚡".repeat(S.energy)+"<br>Gelar: "+r;$("end").classList.add("show")},3200);
+}
+function reset(){S.gen++;$("pause").classList.remove("show");S.mode="play";S.q=0;S.score=0;S.energy=3;S.wrong=false;S.lock=false;bit.position.set(0,0,12);gates.forEach(g=>g.userData.open=0);Q.forEach((_,i)=>resetPillars(i));hidePanel();hud();$("end").classList.remove("show");toast("Narator: Bangun, Bit… misimu dimulai!",3200)}
+$("again").onclick=reset;
+$("presume").onclick=()=>{S.mode="play";$("pause").classList.remove("show")};
+$("prestart").onclick=reset;
+$("menu").onclick=()=>{sfx.click();reset();S.mode="title";clearTimeout(toast.t);$("toast").style.display="none";$("title").classList.add("show")};
+const IT=["Kota Neondustri dalam bahaya! Ada virus berbahaya yang telah menyerang sistem kota ini!","Kamu ditugaskan untuk membebaskan kota dari virus berbahaya. Caranya, kamu harus menjawab 5 soal rahasia dari virus tersebut.","Apakah kamu siap menyelamatkan kota?"];
+function intro(n){const it=$("it");if(n<0){$("ic").textContent="";it.style.fontSize="16px";it.style.textAlign="left";it.innerHTML="<b style=\"font-size:22px\">Kunci keyboard</b><br><br>W / ↑ : maju<br>S / ↓ : mundur<br>A / ← : geser kiri<br>D / → : geser kanan<br>1 / 2 / 3 / 4 : jawab A / B / C / D<br>Klik atau tap pilar / pilihan jawaban<br>Esc : jeda dan restart<br>HP: pakai joystick di kiri bawah"}else{it.style.fontSize="";it.style.textAlign="";it.textContent=IT[n];$("ic").textContent=(n+1)+" / 3"}$("inext").textContent=n<0?"Mulai":"Selanjutnya";$("inext").style.display=n<2?"":"none";$("iyes").style.display=$("ino").style.display=n<2?"none":"";$("intro").classList.add("show");$(n<2?"inext":"iyes").focus()}
+let istep=0;
+$("start").onclick=()=>{try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}$("title").classList.remove("show");istep=-1;sfx.click();intro(-1)};
+$("inext").onclick=()=>{sfx.click();intro(++istep)};
+$("ino").onclick=()=>{sfx.click();$("intro").classList.remove("show");$("title").classList.add("show")};
+$("iyes").onclick=()=>{sfx.ok();$("intro").classList.remove("show");S.mode="play";hud();toast("Narator: Bangun, Bit… misimu dimulai!",3600)};
+// input
+const keys={};addEventListener("keydown",e=>{if(e.key==="Escape"){if(S.mode==="play"){S.mode="pause";$("pause").classList.add("show");$("presume").focus()}else if(S.mode==="pause"){S.mode="play";$("pause").classList.remove("show")}return}keys[e.key.toLowerCase()]=true;if(S.mode==="play"&&panel.style.display==="block"){const n="1234".indexOf(e.key);if(n>=0)answer(n)}});addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
+let jx=0,jy=0;const joy=$("joy"),knob=$("knob");
+function jm(e){const t=e.touches[0],r=joy.getBoundingClientRect();let dx=(t.clientX-r.left-55)/40,dy=(t.clientY-r.top-55)/40;const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l}jx=dx;jy=dy;knob.style.transform="translate("+dx*30+"px,"+dy*30+"px)";e.preventDefault()}
+joy.addEventListener("touchstart",jm,{passive:false});joy.addEventListener("touchmove",jm,{passive:false});joy.addEventListener("touchend",()=>{jx=jy=0;knob.style.transform=""});
+const ray=new THREE.Raycaster(),mp=new THREE.Vector2();
+renderer.domElement.addEventListener("pointerdown",e=>{
+ if(S.mode!=="play"||panel.style.display!=="block")return;
+ mp.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(mp,cam);
+ const h=ray.intersectObjects(pillars[S.q],true)[0];if(!h)return;let o=h.object;while(o&&o.userData.idx===undefined)o=o.parent;if(o)answer(o.userData.idx);
+});
+addEventListener("resize",()=>{renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
+// loop
+const clock=new THREE.Clock(),bg=new THREE.Color(),camT=new THREE.Vector3(),look=new THREE.Vector3();
+function loop(){
+ requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);S.t+=dt;
+ let mx=0,mz=0;
+ if(S.mode==="play"){
+  mx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+jx;
+  mz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+jy;
+  const l=Math.hypot(mx,mz);if(l>1){mx/=l;mz/=l}
+  bit.position.x=Math.max(-14,Math.min(14,bit.position.x+mx*9*dt));
+  let nz=bit.position.z+mz*9*dt;const qi=Math.min(S.q,4);
+  const minZ=S.q>=5?-9999:-ZL*qi-24+1.8;nz=Math.max(minZ,Math.min(14,nz));bit.position.z=nz;
+  if(S.q<5&&!S.lock){const shown=panel.style.display==="block";if(!shown&&bit.position.z<-ZL*S.q+4)showPanel();else if(shown&&bit.position.z>-ZL*S.q+8)hidePanel()}
+  if(mx||mz)bit.rotation.y=Math.atan2(mx,mz+0.0001)+Math.PI;
+ }
+ const mv=Math.hypot(mx,mz);
+ bit.position.y=Math.sin(S.t*(mv?14:3))*(mv?.1:.07)+.1;
+ wheel.rotation.x+=mv*dt*20;
+ pillars.forEach((ps,i)=>ps.forEach((p,k)=>{if(!S.dead[k]||i!==S.q)p.rotation.y+=dt*.8}));
+ gates.forEach(g=>{const u=g.userData;u.d1.position.x+=((-7-u.open*14)-u.d1.position.x)*3*dt;u.d2.position.x+=((7+u.open*14)-u.d2.position.x)*3*dt;u.gd.rotation.y+=dt;u.gd.rotation.x+=dt*.6;u.gd.position.y=6+Math.sin(S.t*2)*.4;u.gd.visible=!u.open});
+ guards.forEach(m=>{m.rotation.y+=dt*m.userData.sp});
+ stars.rotation.y=Math.sin(S.t*.1)*.05;stars.position.y=Math.sin(S.t*.5)*.6;
+ conf.forEach(m=>{if(!m.visible)return;const u=m.userData;u.v.y-=18*dt;m.position.addScaledVector(u.v,dt);m.rotation.x+=dt*8;m.rotation.y+=dt*6;if((u.life-=dt)<=0||m.position.y<0)m.visible=false});
+ // warna langit mengikuti zona
+ const zi=Math.max(0,Math.min(4,Math.round((12-bit.position.z)/ZL)));bg.setHex(Q[zi].c).multiplyScalar(.22);scene.background.lerp(bg,dt*1.5);scene.fog.color.copy(scene.background);
+ // kamera
+ if(S.mode==="title"){const a=S.t*.25;camT.set(Math.sin(a)*16,7,bit.position.z+Math.cos(a)*16);cam.position.lerp(camT,.08);look.set(0,1.5,bit.position.z-4)}
+ else if(S.mode==="end"){const a=S.t*.4;camT.set(Math.sin(a)*14,6,bit.position.z+Math.cos(a)*14);cam.position.lerp(camT,.05);look.set(0,3,bit.position.z-6)}
+ else{camT.set(bit.position.x*.6,5.5,bit.position.z+9);cam.position.lerp(camT,Math.min(1,5*dt));look.set(bit.position.x*.6,1.8,bit.position.z-6)}
+ if(S.shake>0){S.shake-=dt;cam.position.x+=(Math.random()-.5)*S.shake;cam.position.y+=(Math.random()-.5)*S.shake}
+ cam.lookAt(look);
+ renderer.render(scene,cam);
+}
+hud();loop();
+</script>
+</body>
+</html>
